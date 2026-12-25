@@ -47,9 +47,27 @@ export const Board_doInitialPcbPlacementDesignRuleChecks = (board: Board) => {
         subcircuitCircuitJson,
         { consolidateOverlaps: false },
       )
+      const failedStandardConnectorSourceIds = new Set(
+        db.source_part_not_found_warning
+          .list()
+          .filter((warning) =>
+            warning.message.startsWith("Failed to fetch circuit JSON for "),
+          )
+          .map((warning) => warning.source_component_id)
+          .filter((id): id is string => Boolean(id)),
+      )
+      const filteredPlacementCheckResults = placementCheckResults.filter(
+        (result) =>
+          !(
+            result.type ===
+              "pcb_connector_not_in_accessible_orientation_warning" &&
+            result.source_component_id &&
+            failedStandardConnectorSourceIds.has(result.source_component_id)
+          ),
+      )
       const relevantPlacementCheckResults = consolidatePcbOverlapErrors(
         subcircuitCircuitJson,
-        placementCheckResults.filter(
+        filteredPlacementCheckResults.filter(
           (result) => !board._isExpectedCastellatedHoleDrcError(result),
         ),
       )

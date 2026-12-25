@@ -138,11 +138,32 @@ export const Board_updatePcbDesignRuleChecks = (board: Board) => {
         () =>
           runAllPlacementChecks(circuitJson, {
             consolidateOverlaps: false,
-          }).then((results) =>
-            consolidatePcbOverlapErrors(
+          }).then((results) => {
+            const failedStandardConnectorSourceIds = new Set(
+              db.source_part_not_found_warning
+                .list()
+                .filter((warning) =>
+                  warning.message.startsWith(
+                    "Failed to fetch circuit JSON for ",
+                  ),
+                )
+                .map((warning) => warning.source_component_id)
+                .filter((id): id is string => Boolean(id)),
+            )
+
+            return consolidatePcbOverlapErrors(
               circuitJson,
               results.filter(
-                (result) => !board._isExpectedCastellatedHoleDrcError(result),
+                (result) =>
+                  !board._isExpectedCastellatedHoleDrcError(result) &&
+                  !(
+                    result.type ===
+                      "pcb_connector_not_in_accessible_orientation_warning" &&
+                    result.source_component_id &&
+                    failedStandardConnectorSourceIds.has(
+                      result.source_component_id,
+                    )
+                  ),
               ),
             ).filter(
               (result) =>
@@ -152,8 +173,8 @@ export const Board_updatePcbDesignRuleChecks = (board: Board) => {
                     "message" in existing &&
                     existing.message === result.message,
                 ),
-            ),
-          ) as Promise<AnyCircuitElement[]>,
+            )
+          }) as Promise<AnyCircuitElement[]>,
       )
     }
 

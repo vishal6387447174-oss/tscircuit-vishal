@@ -27,6 +27,7 @@ test("connector usb_c leaves footprint empty when supplier and manufacturer circ
     <board partsEngine={mockPartsEngine} width="20mm" height="20mm">
       <connector
         name="USB1"
+        pcbX={9}
         standard="usb_c"
         manufacturerPartNumber="USB4135-GF-A"
       />
@@ -47,6 +48,14 @@ test("connector usb_c leaves footprint empty when supplier and manufacturer circ
   expect(sourceComponent!.supplier_part_numbers).toBeUndefined()
 
   expect(circuit.db.pcb_smtpad.list().length).toBe(0)
+  const circuitJson = circuit.getCircuitJson()
+  const accessibilityWarnings = circuitJson.filter(
+    (element) =>
+      element.type ===
+      "pcb_connector_not_in_accessible_orientation_warning",
+  )
+
+  expect(accessibilityWarnings).toHaveLength(0)
   expect(circuit.db.unknown_error_finding_part.list().length).toBe(0)
   const warnings = circuit.db.source_part_not_found_warning.list()
   expect(warnings).toHaveLength(1)
